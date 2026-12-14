@@ -1,0 +1,6 @@
+url: https://github.com/kiive357q/dsh-context-budget
+name: kiive357q/dsh-context-budget
+category: ui
+description:
+  en: Real-time context window meter, CJK/code-aware token & cost estimator, and /compact advisor for DeepSeek Harness.
+  zh: 实时会话上下文窗口监控、针对中英文与代码加权的 Token 成本估算及智能压缩建议插件。

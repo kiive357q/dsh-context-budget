@@ -1,7 +1,7 @@
 {
   "name": "dsh-context-budget",
-  "version": "0.1.0",
-  "description": "Real-time context window meter, CJK/code-aware token & cost estimator, and compaction advisor for DeepSeek Harness (right-sidebar breakdown bar, scratchpad counter, /budget & /models-cost).",
+  "version": "0.2.0",
+  "description": "Real-time context window meter, SVG token growth sparkline, workspace folder token scanner, custom model pricing & CJK/code estimator for DeepSeek Harness (/budget, /models-cost, /dir-tokens).",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

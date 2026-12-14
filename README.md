@@ -2,22 +2,22 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-**Real-Time Context Window Meter, CJK/Code-Aware Token & Cost Estimator, and Compaction Advisor for DeepSeek Harness (`0.2.2-rc.5+`).**
+**Real-Time Context Window Meter, SVG Growth Sparkline, Workspace Folder Token Scanner & Custom Model Pricing for DeepSeek Harness (`0.2.2-rc.5+`).**
 
 ## Features
 
-- **Live Session Context Meter**: Subscribes incrementally to the active DSH session and visualizes utilization across **User / Assistant / Tool Outputs / Reasoning** buckets.
-- **CJK + Code Weighted Estimator**: Avoids naive `chars / 4` under-counting on Chinese/Japanese/Korean text and dense source code.
-- **Compaction Advisor**: Highlights caution (`>=60%`), critical (`>=80%`), and tool-output bloat (`>55%`) so you know exactly when to run `/compact`.
-- **Multi-Model Reference Pricing**: DeepSeek Chat/Reasoner, Claude Sonnet/Opus, GPT-4o/Codex, Gemini Pro, and Local Free NPU/GPU.
-- **Scratchpad Counter & Zero-Token Slash Commands**: `/budget [modelId] <text>` and `/models-cost`.
+- **Live Session Context Meter + SVG Token Growth Sparkline (`v0.2.0`)**: Tracks User / Assistant / Tool / Reasoning token shares in real time, plots cumulative per-event growth, and recommends `/compact` before hitting truncation thresholds.
+- **Workspace Folder Token Scanner (`v0.2.0`)**: Scan any local directory via the Folder Scan tab, `POST /context-budget-api/scan-dir`, or `/dir-tokens [path] [modelId]` (automatically ignores `.git`, `node_modules`, `.venv`, and binary files) to preview total token weight and Top 15 heaviest files before sending them to an agent.
+- **Custom Model Pricing Editor (`v0.2.0`)**: Add or override model context windows and per-1M token pricing persisted locally under `$DSH_HOME/customizations/context-budget/profiles.json`.
+- **CJK + Code-Aware Estimator & Scratchpad Counter**: Distinguishes CJK ideographs, code syntax symbols, and English prose far more accurately than `chars / 4`.
+- **Bilingual EN / 简体中文 UI** + Zero-Token Slash Commands: `/budget [modelId] <text>`, `/models-cost`, `/dir-tokens [dirPath] [modelId]`.
 
 ## Install
 
-Download `dsh-context-budget-0.1.0.tgz` from [Releases](https://github.com/kiive357q/dsh-context-budget/releases):
+Download `dsh-context-budget-0.2.0.tgz` from [Releases](https://github.com/kiive357q/dsh-context-budget/releases):
 
 ```bash
-dsh plugin --profile desktop add ./dsh-context-budget-0.1.0.tgz
+dsh plugin --profile desktop add ./dsh-context-budget-0.2.0.tgz
 ```
 
 ## License

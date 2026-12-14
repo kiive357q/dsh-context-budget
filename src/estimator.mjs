@@ -1,5 +1,6 @@
 /**
- * Browser-safe & Node-safe CJK/code-aware token estimator, cost calculator, and compaction advisor.
+ * Browser-safe & Node-safe CJK/code-aware token estimator, growth-curve analyzer,
+ * SVG sparkline path builder, and custom model profile calculator.
  */
 
 export const MODEL_PROFILES = Object.freeze([
@@ -12,8 +13,52 @@ export const MODEL_PROFILES = Object.freeze([
   { id: 'local-free', label: 'Local NPU / GPU (Free)', contextWindow: 16384, inputPer1M: 0, outputPer1M: 0 },
 ]);
 
-export function findProfile(id) {
-  return MODEL_PROFILES.find((p) => p.id === id) ?? MODEL_PROFILES[0];
+export function mergeProfiles(customProfiles = []) {
+  const map = new Map(MODEL_PROFILES.map((p) => [p.id, { ...p, custom: false }]));
+  for (const p of Array.isArray(customProfiles) ? customProfiles : []) {
+    if (p && typeof p.id === 'string' && p.id.trim()) {
+      map.set(p.id.trim(), {
+        id: p.id.trim(),
+        label: String(p.label || p.id).trim().slice(0, 64),
+        contextWindow: Math.max(1024, Math.min(10_000_000, Number(p.contextWindow) || 128000)),
+        inputPer1M: Math.max(0, Number(p.inputPer1M) || 0),
+        outputPer1M: Math.max(0, Number(p.outputPer1M) || 0),
+        custom: true,
+      });
+    }
+  }
+  return [...map.values()];
+}
+
+export function validateCustomProfile(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('Profile must be an object');
+  const id = String(raw.id || '').trim();
+  if (!/^[a-z0-9][a-z0-9._-]{1,47}$/i.test(id)) {
+    throw new Error('Model id must be 2-48 alphanumeric chars (.-_ allowed)');
+  }
+  const label = String(raw.label || id).trim().slice(0, 64);
+  const contextWindow = Number(raw.contextWindow);
+  if (!Number.isFinite(contextWindow) || contextWindow < 1024 || contextWindow > 10_000_000) {
+    throw new Error('contextWindow must be between 1024 and 10000000');
+  }
+  const inputPer1M = Number(raw.inputPer1M ?? 0);
+  const outputPer1M = Number(raw.outputPer1M ?? 0);
+  if (!Number.isFinite(inputPer1M) || inputPer1M < 0 || !Number.isFinite(outputPer1M) || outputPer1M < 0) {
+    throw new Error('Pricing must be non-negative numbers');
+  }
+  return {
+    id,
+    label,
+    contextWindow: Math.round(contextWindow),
+    inputPer1M: Number(inputPer1M.toFixed(4)),
+    outputPer1M: Number(outputPer1M.toFixed(4)),
+    custom: true,
+  };
+}
+
+export function findProfile(id, customProfiles = []) {
+  const all = mergeProfiles(customProfiles);
+  return all.find((p) => p.id === id) ?? all[0];
 }
 
 /**
@@ -55,12 +100,25 @@ function extractEntryText(entry) {
   return { bucket: 'other', text: '' };
 }
 
-export function analyzeTranscript(entries, profileId = 'deepseek-chat') {
-  const profile = findProfile(profileId);
+export function analyzeTranscript(entries, profileId = 'deepseek-chat', customProfiles = []) {
+  const profile = findProfile(profileId, customProfiles);
   const buckets = { user: 0, assistant: 0, tool: 0, reasoning: 0, other: 0 };
+  const growthCurve = [];
+  let running = 0;
+
   for (const item of Array.isArray(entries) ? entries : []) {
     const { bucket, text } = extractEntryText(item);
-    if (text) buckets[bucket] += estimateTokens(text);
+    if (text) {
+      const delta = estimateTokens(text);
+      buckets[bucket] += delta;
+      running += delta;
+      growthCurve.push({
+        step: growthCurve.length + 1,
+        bucket,
+        delta,
+        cumulative: running,
+      });
+    }
   }
   const inputTokens = buckets.user + buckets.tool + buckets.other;
   const outputTokens = buckets.assistant + buckets.reasoning;
@@ -85,6 +143,7 @@ export function analyzeTranscript(entries, profileId = 'deepseek-chat') {
   return {
     profile,
     buckets,
+    growthCurve,
     inputTokens,
     outputTokens,
     totalTokens,
@@ -94,4 +153,27 @@ export function analyzeTranscript(entries, profileId = 'deepseek-chat') {
     health,
     advice,
   };
+}
+
+export function buildSparklinePath(curve, width = 260, height = 56) {
+  const pts = Array.isArray(curve) ? curve : [];
+  if (!pts.length) return { line: '', area: '', maxVal: 0 };
+  const maxVal = Math.max(1, pts[pts.length - 1].cumulative);
+  const padX = 4;
+  const padY = 5;
+  const innerW = Math.max(1, width - padX * 2);
+  const innerH = Math.max(1, height - padY * 2);
+
+  const coords = pts.map((p, i) => {
+    const x = pts.length === 1 ? width - padX : padX + (i / (pts.length - 1)) * innerW;
+    const y = padY + (1 - p.cumulative / maxVal) * innerH;
+    return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+  });
+  if (coords.length === 1) {
+    coords.unshift([padX, Number((height - padY).toFixed(1))]);
+  }
+  const line = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
+  const baseY = Number((height - padY).toFixed(1));
+  const area = `${line} L${coords[coords.length - 1][0]},${baseY} L${coords[0][0]},${baseY} Z`;
+  return { line, area, maxVal };
 }

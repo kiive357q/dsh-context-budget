@@ -25,7 +25,7 @@ const I18N = {
     remaining: 'Remaining:',
     scratchTitle: 'Scratchpad Token & Cost Counter (CJK + Code aware)',
     scratchPh: 'Paste prompt, code, or document to estimate tokens before sending...',
-    dirPh: 'Workspace folder path (blank = current cwd)',
+    dirPh: 'Workspace folder path (blank = workspace root)',
     scanBtn: 'Scan Folder',
     scanning: 'Scanning...',
     topFiles: 'Largest Files by Token Count',
@@ -44,7 +44,7 @@ const I18N = {
     remaining: '剩余额度：',
     scratchTitle: '草稿 Token 与费用速算（适配中英文与代码）',
     scratchPh: '粘贴待发送提示词、代码或文档，实时预估 Token 与费用...',
-    dirPh: '项目目录路径（留空扫描当前目录）',
+    dirPh: '项目目录路径（留空扫描工作区根目录）',
     scanBtn: '扫描目录',
     scanning: '扫描中...',
     topFiles: 'Token 消耗最大文件排行',
@@ -157,6 +157,7 @@ function BudgetPanel({ transcriptStore, onClose }) {
 
   const runDirScan = async (e) => {
     e.preventDefault();
+    setDirRes(null);
     setScanning(true);
     setNotice('');
     try {
@@ -284,7 +285,7 @@ function BudgetPanel({ transcriptStore, onClose }) {
           {dirRes && (
             <div>
               <div className="cb-meta" style={{ marginBottom: 6 }}>
-                <b>~{dirRes.totalTokens.toLocaleString()}</b> tokens ({dirRes.pctOfWindow}% ctx · ${dirRes.estInputCostUsd}) · {dirRes.scannedFiles} files ({dirRes.skippedFiles} skipped)
+                <b>~{dirRes.totalTokens.toLocaleString()}</b> tokens ({dirRes.pctOfWindow}% ctx · ${dirRes.estInputCostUsd}) · {dirRes.scannedFiles} files ({dirRes.skippedFiles} skipped, {dirRes.errors} errors) {dirRes.stopReason && <b> · partial ({dirRes.stopReason})</b>}
               </div>
               <small>{t.topFiles}</small>
               <div className="cb-file-list">
